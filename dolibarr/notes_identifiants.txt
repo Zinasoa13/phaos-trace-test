@@ -1,0 +1,6 @@
+localhost:8081
+
+UPDATE llx_user
+SET pass = 'PhaosTrace-2026!',
+    pass_crypted = NULL
+WHERE login = 'admin';

@@ -1,0 +1,64 @@
+export enum RoleName {
+  SUPERADMIN = 'SUPERADMIN',
+  RESPONSABLE_ENTREPRISE = 'RESPONSABLE_ENTREPRISE',
+  RESPONSABLE_PRODUIT = 'RESPONSABLE_PRODUIT',
+  AGENT_TERRAIN = 'AGENT_TERRAIN',
+  MINISTERE = 'MINISTERE',
+  REVENDEUR = 'REVENDEUR',
+}
+
+/**
+ * Alias français des rôles (pour la compatibilité avec les spécifications PHAOS TRACE Tâche 1.1).
+ * Ne pas utiliser directement dans les guards NestJS — utiliser RoleName.
+ */
+export enum SystemRole {
+  SUPERADMIN = 'SUPERADMIN',
+  RESPONSABLE_ENTREPRISE = 'RESPONSABLE_ENTREPRISE',
+  RESPONSABLE_PRODUIT = 'RESPONSABLE_PRODUIT',
+  AGENT_TERRAIN = 'AGENT_TERRAIN',
+  REVENDEUR = 'REVENDEUR',
+  MINISTERE = 'MINISTERE',
+}
+
+/**
+ * Sous-type d'un compte Agent terrain créé par le Superadmin.
+ * La création d'un revendeur est exclusivement réservée au canal métier
+ * « Vente à revendeur » : REVENDEUR ne fait donc plus partie de ce sous-typage.
+ */
+export enum AgentType {
+  INTERNE = 'INTERNE',
+  DISTRIBUTEUR = 'DISTRIBUTEUR',
+}
+
+export enum OrganizationType {
+  PHAOS = 'PHAOS',
+  ENTREPRISE = 'ENTREPRISE',
+  MINISTERE = 'MINISTERE',
+  BAILLEUR = 'BAILLEUR',
+  REVENDEUR = 'REVENDEUR',
+  DISTRIBUTEUR = 'DISTRIBUTEUR',
+}
+
+export enum SubscriptionStatus {
+  ACTIF = 'ACTIF',
+  EXPIREE = 'EXPIREE',
+  SUSPENDU = 'SUSPENDU',
+  ANNULEE = 'ANNULEE',
+}
+
+export enum AuditAction {
+  USER_CREATE = 'USER_CREATE',
+  USER_UPDATE = 'USER_UPDATE',
+  USER_STATUS_CHANGE = 'USER_STATUS_CHANGE',
+  ROLE_ASSIGN = 'ROLE_ASSIGN',
+  ORGANIZATION_CREATE = 'ORGANIZATION_CREATE',
+  ORGANIZATION_UPDATE = 'ORGANIZATION_UPDATE',
+  SUBSCRIPTION_CREATE = 'SUBSCRIPTION_CREATE',
+  SUBSCRIPTION_RENEW = 'SUBSCRIPTION_RENEW',
+  SUBSCRIPTION_STATUS_CHANGE = 'SUBSCRIPTION_STATUS_CHANGE',
+  LOGIN_SUCCESS = 'LOGIN_SUCCESS',
+  LOGIN_FAILED = 'LOGIN_FAILED',
+  LOGOUT = 'LOGOUT',
+  PASSWORD_CHANGE = 'PASSWORD_CHANGE',
+  PERMISSION_UPDATE = 'PERMISSION_UPDATE',
+}

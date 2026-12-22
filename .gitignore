@@ -1,0 +1,40 @@
+# Variables d'environnement et secrets
+.env
+*.pem
+*.key
+
+#migrations
+migrations_commande.md
+expeditions.service.txt
+OrdersReconciliationPage.txt
+
+# Dépendances et builds (à ajuster selon ta stack)
+node_modules/
+vendor/
+dist/
+build/
+out/
+target/
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Logs et caches
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.cache/
+.pytest_cache/
+
+# Éditeurs et IDE
+.vscode/*
+!.vscode/extensions.json
+!.vscode/launch.json
+!.vscode/tasks.json
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db

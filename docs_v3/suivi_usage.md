@@ -1,0 +1,2 @@
+vue ministère :
+* ajouter section suivi d'usage et y mettre la liste de suivi d'usage et quand on clique sur une liste, on peut voir la fiche de suivi d'usage (récupérer toutes les informations dans la base de données apres enregistrement suivi d'usage)
