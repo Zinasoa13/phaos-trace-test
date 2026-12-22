@@ -58,17 +58,24 @@ export default function QrCodeImage({
         border: '1px solid #e2e8f0',
         borderRadius: 8,
         background: '#fff',
+        overflow: 'hidden',
+        color: '#64748b',
+        fontSize: size < 100 ? 9 : 12,
+        textAlign: 'center',
+        lineHeight: 1.2,
       }}
     >
       {imageCourante?.url ? (
-        <img src={imageCourante.url} alt={alt} width={size} height={size} style={{ objectFit: 'contain' }} />
+        <a href={imageCourante.url} target="_blank" rel="noopener noreferrer" title="Ouvrir l’image dans un nouvel onglet">
+          <img src={imageCourante.url} alt={alt} width={size} height={size} style={{ objectFit: 'contain', display: 'block' }} />
+        </a>
       ) : imageCourante?.erreur ? (
-        <span role="img" aria-label={`${alt} indisponible`} className="text-center text-xs text-slate-500">
-          Image QR indisponible
+        <span role="img" aria-label={`${alt} indisponible`} title="Image QR indisponible">
+          {size < 100 ? 'Indispo.' : 'Image QR indisponible'}
         </span>
       ) : (
-        <span role="status" className="text-xs text-slate-500">
-          Chargement…
+        <span role="status" aria-label="Chargement">
+          {size < 100 ? '…' : 'Chargement…'}
         </span>
       )}
     </div>

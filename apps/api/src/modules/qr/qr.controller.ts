@@ -299,7 +299,7 @@ export class QrController {
     @Param('code') code: string,
     @Res() res: Response,
   ) {
-    const buffer = await this.qrStorageService.lireImage(code);
+    const buffer = await this.qrService.lireOuRegenererImage(code);
 
     res.setHeader('Content-Type', 'image/png');
 

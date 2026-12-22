@@ -76,6 +76,38 @@ export class QrService {
   // API publique
   // ---------------------------------------------------------------------------
 
+  /**
+   * Lit l'image PNG d'un QR code. Le disque de l'hébergeur peut être vidé à chaque
+   * redémarrage : si le fichier manque, l'image est régénérée à partir du numéro de
+   * série du produit, puis réenregistrée. Le scan identifie le produit par ce numéro
+   * de série : l'image régénérée renvoie au même produit que l'étiquette imprimée.
+   */
+  async lireOuRegenererImage(code: string): Promise<Buffer> {
+    try {
+      return await this.qrStorageService.lireImage(code);
+    } catch (erreur) {
+      const codeQr = await this.codeQrRepository.findOne({ where: { code } });
+      const produit = codeQr
+        ? await this.produitRepository.findOne({
+            where: codeQr.produit_id
+              ? { id: codeQr.produit_id }
+              : { code_qr_id: codeQr.id },
+          })
+        : null;
+      if (!produit?.numero_serie) throw erreur;
+
+      const generation =
+        await this.qrCodeGeneratorService.genererQrCodeComplet(
+          produit.numero_serie,
+        );
+      await this.qrStorageService.sauvegarderImage(generation.png_buffer, code);
+      this.logger.warn(
+        `Image QR "${code}" absente du disque : régénérée pour le produit ${produit.numero_serie}.`,
+      );
+      return generation.png_buffer;
+    }
+  }
+
   async listerPourEntreprise(user: User): Promise<CodeQR[]> {
     const role = typeof user.role === 'string' ? user.role : user.role?.name;
     const estSuperAdmin = role === RoleName.SUPERADMIN;
@@ -431,7 +463,7 @@ export class QrService {
     for (const code of ordonnes) {
       let png: Buffer | null = null;
       try {
-        png = await this.qrStorageService.lireImage(code.code);
+        png = await this.lireOuRegenererImage(code.code);
       } catch {
         png = null;
       }
