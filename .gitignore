@@ -38,3 +38,5 @@ yarn-error.log*
 *.swo
 .DS_Store
 Thumbs.db
+# Exports de bases de données (données réelles)
+deploy/backups/

@@ -1,0 +1,136 @@
+# Blueprint Render — PHAOS TRACE
+# Render : New → Blueprint → choisir ce dépôt → Apply.
+# La base de Dolibarr (MySQL) est hébergée chez Aiven (Render n'offre pas MySQL/MariaDB).
+# Les valeurs "sync: false" sont demandées par Render lors de la création du Blueprint.
+
+databases:
+  - name: phaos-postgres
+    plan: free
+    databaseName: phaos_trace_db
+    user: phaos_admin
+    ipAllowList: [] # accès uniquement depuis les services Render
+
+services:
+  # ---------------------------------------------------------------- Redis
+  - type: keyvalue
+    name: phaos-redis
+    plan: free
+    ipAllowList: [] # accès uniquement depuis les services Render
+
+  # ---------------------------------------------------------------- Backend NestJS
+  - type: web
+    name: phaos-api
+    runtime: node
+    plan: free
+    buildCommand: corepack enable && pnpm install --frozen-lockfile --prod=false --filter "api..." && pnpm --filter api build
+    startCommand: cd apps/api && npx typeorm migration:run -d dist/src/database/data-source.js && node dist/src/main.js
+    domains:
+      - api.phaostrace.dpdns.org
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: POSTGRES_HOST
+        fromDatabase: { name: phaos-postgres, property: host }
+      - key: POSTGRES_PORT
+        fromDatabase: { name: phaos-postgres, property: port }
+      - key: POSTGRES_USER
+        fromDatabase: { name: phaos-postgres, property: user }
+      - key: POSTGRES_PASSWORD
+        fromDatabase: { name: phaos-postgres, property: password }
+      - key: POSTGRES_DB
+        fromDatabase: { name: phaos-postgres, property: database }
+      - key: REDIS_HOST
+        fromService: { type: keyvalue, name: phaos-redis, property: host }
+      - key: REDIS_PORT
+        fromService: { type: keyvalue, name: phaos-redis, property: port }
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: JWT_ACCESS_EXPIRES_IN
+        value: 30m
+      - key: JWT_REFRESH_EXPIRES_IN
+        value: 7d
+      # Le super admin existe déjà dans la base importée : cette valeur ne sert qu'au seeder.
+      - key: SUPER_ADMIN_PASSWORD
+        generateValue: true
+      - key: CORS_ORIGINS
+        value: https://app.phaostrace.dpdns.org
+      - key: AUTH_COOKIE_SECURE
+        value: "true"
+      - key: AUTH_COOKIE_SAME_SITE
+        value: lax
+      - key: FRONTEND_URL
+        value: https://app.phaostrace.dpdns.org
+      - key: APP_URL
+        value: https://api.phaostrace.dpdns.org
+      - key: DOLIBARR_API_URL
+        value: https://dolibarr.phaostrace.dpdns.org/api/index.php
+      - key: DOLIBARR_API_KEY
+        sync: false
+      - key: DOLIBARR_WAREHOUSE_ID
+        value: "1"
+      - key: MAIL_HOST
+        value: smtp-relay.brevo.com
+      - key: MAIL_PORT
+        value: "587"
+      - key: MAIL_FROM_NAME
+        value: Cabinet Phaos
+      - key: MAIL_USER
+        sync: false
+      - key: MAIL_PASSWORD
+        sync: false
+      - key: MAIL_FROM_EMAIL
+        sync: false
+
+  # ---------------------------------------------------------------- Dolibarr
+  - type: web
+    name: phaos-dolibarr
+    runtime: docker
+    plan: free
+    rootDir: deploy/dolibarr
+    dockerfilePath: ./Dockerfile
+    domains:
+      - dolibarr.phaostrace.dpdns.org
+    envVars:
+      - key: PORT
+        value: "80"
+      - key: DOLI_URL_ROOT
+        value: https://dolibarr.phaostrace.dpdns.org
+      # Aiven : préfixe ssl:// obligatoire (Aiven impose le TLS), ex. ssl://mysql-xxx.aivencloud.com
+      - key: DOLI_DB_HOST
+        sync: false
+      - key: DOLI_DB_PORT
+        sync: false
+      - key: DOLI_DB_NAME
+        value: defaultdb
+      - key: DOLI_DB_USER
+        value: avnadmin
+      - key: DOLI_DB_PASSWORD
+        sync: false
+      # Clé de chiffrement de l'installation actuelle : sans elle, la clé API Dolibarr
+      # stockée en base ne peut plus être déchiffrée.
+      - key: DOLI_COOKIE_CRYPTKEY
+        sync: false
+
+  # ---------------------------------------------------------------- Application web (Vite)
+  - type: web
+    name: phaos-web
+    runtime: static
+    buildCommand: corepack enable && pnpm install --frozen-lockfile --prod=false --filter "web..." && pnpm --filter web build
+    staticPublishPath: apps/web/dist
+    domains:
+      - app.phaostrace.dpdns.org
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_URL
+        value: https://api.phaostrace.dpdns.org
+      - key: VITE_OSM_TILE_URL
+        value: https://tile.openstreetmap.org/{z}/{x}/{y}.png
+      - key: VITE_OSM_ATTRIBUTION
+        value: © OpenStreetMap contributors
