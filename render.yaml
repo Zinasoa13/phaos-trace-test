@@ -132,6 +132,8 @@ services:
         source: /*
         destination: /index.html
     envVars:
+      - key: NODE_VERSION
+        value: "22"
       - key: VITE_API_URL
         value: https://api.phaostrace.dpdns.org
       - key: VITE_OSM_TILE_URL
