@@ -35,6 +35,10 @@ import { Retour } from '../sav/entities/retour.entity';
 import { Rebut } from '../sav/entities/rebut.entity';
 import { Remplacement } from '../sav/entities/remplacement.entity';
 import {
+  reinitialiserMenagesLies,
+  releverMenagesLiesAuxProduits,
+} from '../beneficiaires/reinitialisation-menages';
+import {
   CategorieSuiviUsage,
   SuiviUsageSAV,
 } from '../sav/entities/suivi-usage-sav.entity';
@@ -1062,6 +1066,12 @@ export class ProductsService {
       }
 
       if (produitIds.length > 0) {
+        // Relevé avant suppression : ensuite, les liens ménage → produit/distribution sont perdus.
+        const menagesLies = await releverMenagesLiesAuxProduits(
+          manager,
+          produitIds,
+        );
+
         const lignesVente = await venteProduitRepo.find({
           where: { produit_id: In(produitIds) },
           select: { id: true, vente_id: true },
@@ -1154,6 +1164,17 @@ export class ProductsService {
         if (produitsSupprimes !== produitIds.length) {
           throw new BadRequestException(
             `Suppression incomplète : ${produitsSupprimes} produit(s) supprimé(s) sur ${produitIds.length}.`,
+          );
+        }
+
+        // Les ménages servis avec ces produits redeviennent disponibles.
+        const menagesReinitialises = await reinitialiserMenagesLies(
+          manager,
+          menagesLies,
+        );
+        if (menagesReinitialises > 0) {
+          this.logger.log(
+            `${menagesReinitialises} ménage(s) remis à leur statut initial après la suppression du lot ${identifiantLotImport}.`,
           );
         }
       }

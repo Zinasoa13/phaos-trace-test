@@ -13,6 +13,7 @@ import { ExcelParserService } from './excel-parser.service';
 import { SerialLotGeneratorService } from './serial-lot-generator.service';
 import { ControleConformiteService } from './controle-conformite.service';
 import { DolibarrModule } from '../dolibarr/dolibarr.module';
+import { ProductsModule } from '../products/products.module';
 import { AbonnementsModule } from '../abonnements/abonnements.module';
 import { RolesModule } from '../identity/roles/roles.module';
 import { Organization } from '../organizations/entities/organization.entity';
@@ -37,6 +38,7 @@ import { ProduitsAnomaliesService } from './produits-anomalies.service';
     ]),
     EventEmitterModule,
     DolibarrModule,
+    ProductsModule,
     AbonnementsModule,
     RolesModule,
   ],

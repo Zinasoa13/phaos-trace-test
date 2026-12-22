@@ -74,6 +74,7 @@ import {
   ProduitsAnomaliesService,
 } from './produits-anomalies.service';
 import { champsManquantsMenage } from '../beneficiaires/menages-anomalies.service';
+import { ProductsService } from '../products/products.service';
 import {
   EVENEMENT_DONNEES_MANQUANTES,
   rapportDonneesManquantes,
@@ -175,6 +176,8 @@ export class ImportsService {
     private readonly eventEmitter?: EventEmitter2,
     @Optional()
     private readonly produitsAnomaliesService?: ProduitsAnomaliesService,
+    @Optional()
+    private readonly productsService?: ProductsService,
   ) {}
 
   /** Diffuse le rapport des données manquantes (alerte superadmin) s'il y en a. */
@@ -1297,6 +1300,27 @@ export class ImportsService {
     });
     if (!lotImport) {
       throw new NotFoundException(`Import "${importId}" introuvable.`);
+    }
+
+    // Lot de produits : même suppression complète que depuis la page Produits
+    // (ventes, distributions, QR codes, SAV, fiches Dolibarr) ; les ménages
+    // servis avec ces produits reprennent leur statut initial.
+    const nombreProduits = await this.produitRepository.count({
+      where: { lot_import_id: importId },
+    });
+    if (nombreProduits > 0 && this.productsService) {
+      const suppression =
+        await this.productsService.supprimerProduitsImportes(importId);
+      this.logger.log(
+        `[SUPPRESSION IMPORT] Lot=${importId} (${lotImport.nom_fichier}) | Produits supprimés=${suppression.produits_supprimes}`,
+      );
+      return {
+        import_id: importId,
+        nom_fichier: lotImport.nom_fichier,
+        type_import: 'produits',
+        menages_supprimes: 0,
+        produits_supprimes: suppression.produits_supprimes,
+      };
     }
 
     // Éléments supprimés : leurs anomalies « données manquantes » sont résolues.
