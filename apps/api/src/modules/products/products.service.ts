@@ -33,6 +33,7 @@ import { Vente } from '../ventes/entities/vente.entity';
 import { VenteProduit } from '../ventes/entities/vente-produit.entity';
 import { Retour } from '../sav/entities/retour.entity';
 import { Rebut } from '../sav/entities/rebut.entity';
+import { Remplacement } from '../sav/entities/remplacement.entity';
 import {
   CategorieSuiviUsage,
   SuiviUsageSAV,
@@ -993,6 +994,7 @@ export class ProductsService {
       const venteRepo = manager.getRepository(Vente);
       const retourRepo = manager.getRepository(Retour);
       const rebutRepo = manager.getRepository(Rebut);
+      const remplacementRepo = manager.getRepository(Remplacement);
       const suiviUsageRepo = manager.getRepository(SuiviUsageSAV);
       const garantieRepo = manager.getRepository(Garantie);
       const entrepotRepo = manager.getRepository(Entrepot);
@@ -1136,6 +1138,10 @@ export class ProductsService {
           await rebutRepo.delete({ id: In(rebutIds) });
         }
 
+        // Les remplacements SAV référencent l'ancien et le nouveau produit en RESTRICT :
+        // sans ce nettoyage, la suppression du produit échoue (erreur 23001).
+        await remplacementRepo.delete({ ancien_produit_id: In(produitIds) });
+        await remplacementRepo.delete({ nouveau_produit_id: In(produitIds) });
         await suiviUsageRepo.delete({ produit_id: In(produitIds) });
         await garantieRepo.delete({ produit_id: In(produitIds) });
         await alerteUsageRepo.delete({ produit_id: In(produitIds) });
