@@ -70,7 +70,7 @@ services:
       - key: APP_URL
         value: https://api.phaostrace.dpdns.org
       - key: DOLIBARR_API_URL
-        value: https://dolibarr.phaostrace.dpdns.org/api/index.php
+        value: https://phaos-dolibarr.onrender.com/api/index.php
       - key: DOLIBARR_API_KEY
         sync: false
       - key: DOLIBARR_WAREHOUSE_ID
@@ -96,13 +96,11 @@ services:
     region: frankfurt
     rootDir: deploy/dolibarr
     dockerfilePath: ./Dockerfile
-    domains:
-      - dolibarr.phaostrace.dpdns.org
     envVars:
       - key: PORT
         value: "80"
       - key: DOLI_URL_ROOT
-        value: https://dolibarr.phaostrace.dpdns.org
+        value: https://phaos-dolibarr.onrender.com
       # TiDB Cloud Starter (compatible MySQL). Préfixe ssl:// obligatoire : TiDB Cloud impose le TLS.
       - key: DOLI_DB_HOST
         value: ssl://gateway01.eu-central-1.prod.aws.tidbcloud.com
