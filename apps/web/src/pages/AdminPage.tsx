@@ -6,6 +6,7 @@ import DashboardSection from "../sections/DashboardSection";
 import EntreprisesSection from "../sections/EntreprisesSection";
 import FichesTechniquesSection from "../sections/FichesTechniquesSection";
 import MenagesPage from "./menages/MenagesPage";
+import AcheteursPage from "./shared/AcheteursPage";
 import VerificationPage from "./admin/VerificationPage";
 import AlertesSection from "../sections/AlertesSection";
 import CartographieContenu from "../components/cartographie/CartographieContenu";
@@ -68,6 +69,7 @@ export default function AdminPage({ onChangeView, sectionId: sectionIdOverride }
     entreprises: <EntreprisesSection />,
     fiches: <FichesTechniquesSection />,
     menages: <MenagesPage />,
+    acheteurs: <AcheteursPage />,
     verif: <VerificationPage />,
     alertes: <AlertesSection />,
     carte: <CartographieContenu scope={cartographieScope} />,
