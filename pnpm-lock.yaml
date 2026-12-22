@@ -73,6 +73,9 @@ importers:
       ioredis:
         specifier: ^6.1.0
         version: 6.1.0
+      multer:
+        specifier: ^2.5.0
+        version: 2.5.0
       nodemailer:
         specifier: ^10.6.3
         version: 10.6.3
