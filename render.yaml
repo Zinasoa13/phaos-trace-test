@@ -1,11 +1,12 @@
 # Blueprint Render — PHAOS TRACE
 # Render : New → Blueprint → choisir ce dépôt → Apply.
-# La base de Dolibarr (MySQL) est hébergée chez Aiven (Render n'offre pas MySQL/MariaDB).
+# La base de Dolibarr est hébergée chez TiDB Cloud (compatible MySQL ; Render n'offre pas MySQL/MariaDB).
 # Les valeurs "sync: false" sont demandées par Render lors de la création du Blueprint.
 
 databases:
   - name: phaos-postgres
     plan: free
+    region: frankfurt
     databaseName: phaos_trace_db
     user: phaos_admin
     ipAllowList: [] # accès uniquement depuis les services Render
@@ -15,6 +16,7 @@ services:
   - type: keyvalue
     name: phaos-redis
     plan: free
+    region: frankfurt
     ipAllowList: [] # accès uniquement depuis les services Render
 
   # ---------------------------------------------------------------- Backend NestJS
@@ -22,6 +24,7 @@ services:
     name: phaos-api
     runtime: node
     plan: free
+    region: frankfurt
     buildCommand: corepack enable && pnpm install --frozen-lockfile --prod=false --filter "api..." && pnpm --filter api build
     startCommand: cd apps/api && npx typeorm migration:run -d dist/src/database/data-source.js && node dist/src/main.js
     domains:
@@ -90,6 +93,7 @@ services:
     name: phaos-dolibarr
     runtime: docker
     plan: free
+    region: frankfurt
     rootDir: deploy/dolibarr
     dockerfilePath: ./Dockerfile
     domains:
@@ -99,15 +103,15 @@ services:
         value: "80"
       - key: DOLI_URL_ROOT
         value: https://dolibarr.phaostrace.dpdns.org
-      # Aiven : préfixe ssl:// obligatoire (Aiven impose le TLS), ex. ssl://mysql-xxx.aivencloud.com
+      # TiDB Cloud Starter (compatible MySQL). Préfixe ssl:// obligatoire : TiDB Cloud impose le TLS.
       - key: DOLI_DB_HOST
-        sync: false
+        value: ssl://gateway01.eu-central-1.prod.aws.tidbcloud.com
       - key: DOLI_DB_PORT
-        sync: false
+        value: "4000"
       - key: DOLI_DB_NAME
-        value: defaultdb
+        value: dolibarr
       - key: DOLI_DB_USER
-        value: avnadmin
+        sync: false
       - key: DOLI_DB_PASSWORD
         sync: false
       # Clé de chiffrement de l'installation actuelle : sans elle, la clé API Dolibarr
