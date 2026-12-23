@@ -87,6 +87,10 @@ services:
         sync: false
       - key: MAIL_FROM_EMAIL
         sync: false
+      # Clé de l'API Brevo (xkeysib-…) : l'offre gratuite de Render bloque les ports SMTP,
+      # les e-mails partent donc par l'API HTTPS de Brevo.
+      - key: BREVO_API_KEY
+        sync: false
 
   # ---------------------------------------------------------------- Dolibarr
   - type: web

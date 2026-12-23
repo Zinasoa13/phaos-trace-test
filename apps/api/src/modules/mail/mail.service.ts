@@ -18,11 +18,23 @@ import {
   PasswordResetTemplateData,
 } from './template/password-reset.template';
 
+/** API d'envoi transactionnel de Brevo (HTTPS, port 443). */
+const BREVO_API_URL = 'https://api.brevo.com/v3/smtp/email';
+const BREVO_DELAI_MS = 15_000;
+
 @Injectable()
 export class MailService {
   private readonly logger = new Logger(MailService.name);
   private readonly transporter: Transporter | null;
   private readonly from: string;
+  private readonly fromName: string;
+  private readonly fromEmail: string;
+  /**
+   * Clé de l'API Brevo. Quand elle est définie, les e-mails partent par HTTPS
+   * plutôt que par SMTP : l'offre gratuite de Render bloque les ports SMTP
+   * sortants (25, 465, 587).
+   */
+  private readonly brevoApiKey: string | null;
 
   constructor(private readonly configService: ConfigService) {
     const host = this.configService.get<string>('MAIL_HOST');
@@ -41,8 +53,15 @@ export class MailService {
       this.configService.get<string>('MAIL_FROM_EMAIL', 'noreply@phaos.mg');
 
     this.from = `"${fromName}" <${fromEmail}>`;
+    this.fromName = fromName;
+    this.fromEmail = fromEmail;
+    this.brevoApiKey =
+      this.configService.get<string>('BREVO_API_KEY')?.trim() || null;
 
-    if (host && user && password) {
+    if (this.brevoApiKey) {
+      this.transporter = null;
+      this.logger.log('Envoi des e-mails par l’API HTTPS de Brevo.');
+    } else if (host && user && password) {
       this.transporter = nodemailer.createTransport({
         host,
         port,
@@ -64,6 +83,7 @@ export class MailService {
    * Vérifie la connexion au serveur SMTP Brevo.
    */
   async verifyConnection(): Promise<boolean> {
+    if (this.brevoApiKey) return true;
     if (!this.transporter) {
       return false;
     }
@@ -213,9 +233,13 @@ export class MailService {
     html: string;
     text: string;
   }): Promise<void> {
+    if (this.brevoApiKey) {
+      await this.sendMailBrevoApi(options);
+      return;
+    }
     if (!this.transporter) {
       throw new InternalServerErrorException(
-        'Configuration SMTP absente (MAIL_HOST / MAIL_USER / MAIL_PASSWORD).',
+        'Configuration e-mail absente (BREVO_API_KEY, ou MAIL_HOST / MAIL_USER / MAIL_PASSWORD).',
       );
     }
     try {
@@ -240,6 +264,50 @@ export class MailService {
       throw new InternalServerErrorException(
         `Échec SMTP (${detail}).`,
       );
+    }
+  }
+
+  /** Envoi par l'API transactionnelle de Brevo (HTTPS). */
+  private async sendMailBrevoApi(options: {
+    to: string;
+    subject: string;
+    html: string;
+    text: string;
+  }): Promise<void> {
+    try {
+      const reponse = await fetch(BREVO_API_URL, {
+        method: 'POST',
+        headers: {
+          'api-key': this.brevoApiKey as string,
+          'content-type': 'application/json',
+          accept: 'application/json',
+        },
+        body: JSON.stringify({
+          sender: { name: this.fromName, email: this.fromEmail },
+          to: [{ email: options.to }],
+          subject: options.subject,
+          htmlContent: options.html,
+          textContent: options.text,
+        }),
+        signal: AbortSignal.timeout(BREVO_DELAI_MS),
+      });
+      const corps = (await reponse.json().catch(() => ({}))) as {
+        messageId?: string;
+        code?: string;
+        message?: string;
+      };
+      if (!reponse.ok) {
+        throw new Error(
+          `Brevo a répondu ${reponse.status}${corps.code ? ` (${corps.code})` : ''} : ${corps.message ?? 'erreur inconnue'}`,
+        );
+      }
+      this.logger.log(
+        `Email envoyé à ${options.to} via l’API Brevo. Message ID: ${corps.messageId ?? '—'}`,
+      );
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error);
+      this.logger.error(`Erreur lors de l'envoi du mail à ${options.to} : ${detail}`);
+      throw new InternalServerErrorException(`Échec de l’envoi par l’API Brevo (${detail}).`);
     }
   }
 }
