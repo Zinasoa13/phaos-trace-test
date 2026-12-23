@@ -1,5 +1,5 @@
 import SyncStatusBanner from '../../components/SyncStatusBanner';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -43,6 +43,37 @@ import {
 } from '../../components/ui/Elements';
 import { CIBLE_TACTILE, couleurs, espace, ombres, rayon, tons, typo } from '../../theme';
 
+/** Nombre de ménages affichés à la fois : la liste complète peut en compter des centaines. */
+const TRANCHE_MENAGES = 20;
+
+function nomMenage(m: MenageNonValideItem): string {
+  return (
+    m.nom_chef_menage ||
+    m.anarana_sy_fanampiny_loham_pianakaviana ||
+    m.nom ||
+    'Ménage'
+  );
+}
+
+/** Texte sur lequel porte la recherche : nom, téléphone et localisation. */
+function texteRechercheMenage(m: MenageNonValideItem): string {
+  return [
+    m.nom_chef_menage,
+    m.anarana_sy_fanampiny_loham_pianakaviana,
+    m.nom,
+    m.telephone,
+    m.laharana_telefaonina,
+    m.fokontany,
+    m.village,
+    m.commune,
+    m.region,
+    m.faritra,
+  ]
+    .filter(Boolean)
+    .join(' ')
+    .toLocaleLowerCase();
+}
+
 /** En-tête d'étape d'une carte du formulaire (numéro ou pictogramme). */
 function TitreEtape({
   repere,
@@ -77,6 +108,8 @@ export const VenteMenageAgentScreen: React.FC = () => {
   const [menages, setMenages] = useState<MenageNonValideItem[]>([]);
   const [loadingMenages, setLoadingMenages] = useState(true);
   const [selectedMenageId, setSelectedMenageId] = useState<string | null>(null);
+  const [rechercheMenage, setRechercheMenage] = useState('');
+  const [menagesAffiches, setMenagesAffiches] = useState(TRANCHE_MENAGES);
   const [regionSaisie, setRegionSaisie] = useState('');
 
   const [numerosSerieText, setNumerosSerieText] = useState('');
@@ -175,6 +208,8 @@ export const VenteMenageAgentScreen: React.FC = () => {
       setPhotos([]);
       setFacturePaiement(null);
       setSelectedMenageId(null);
+      setRechercheMenage('');
+      setMenagesAffiches(TRANCHE_MENAGES);
       setRegionSaisie('');
       await chargerMenages();
     } catch (err: unknown) {
@@ -221,6 +256,19 @@ export const VenteMenageAgentScreen: React.FC = () => {
   };
 
   const menageCourant = menages.find((menage) => menage.id === selectedMenageId);
+  const menagesFiltres = useMemo(() => {
+    const filtre = rechercheMenage.trim().toLocaleLowerCase();
+    if (!filtre) return menages;
+    return menages.filter((m) => texteRechercheMenage(m).includes(filtre));
+  }, [menages, rechercheMenage]);
+  // Le ménage choisi reste visible en tête, même s'il est loin dans la liste.
+  const menagesVisibles = useMemo(() => {
+    const tranche = menagesFiltres.slice(0, menagesAffiches);
+    if (menageCourant && !tranche.some((m) => m.id === menageCourant.id)) {
+      return [menageCourant, ...tranche];
+    }
+    return tranche;
+  }, [menagesFiltres, menagesAffiches, menageCourant]);
 
   return (
     <>
@@ -260,14 +308,25 @@ export const VenteMenageAgentScreen: React.FC = () => {
         ) : menages.length === 0 ? (
           <EtatVide icone="⌂" titre="Aucun ménage au statut « Non validée »." />
         ) : (
+          <>
+          <ChampTexte
+            libelle="Rechercher un ménage"
+            value={rechercheMenage}
+            onChangeText={(valeur) => {
+              setRechercheMenage(valeur);
+              setMenagesAffiches(TRANCHE_MENAGES);
+            }}
+            placeholder={`Parmi ${menages.length} ménages : nom, téléphone, fokontany…`}
+            autoCapitalize="none"
+            autoCorrect={false}
+          />
+          {menagesFiltres.length === 0 ? (
+            <EtatVide icone="⌕" titre="Aucun ménage ne correspond à cette recherche." />
+          ) : null}
           <View accessibilityRole="radiogroup" style={styles.liste}>
-            {menages.map((m) => {
+            {menagesVisibles.map((m) => {
               const selected = m.id === selectedMenageId;
-              const nom =
-                m.nom_chef_menage ||
-                m.anarana_sy_fanampiny_loham_pianakaviana ||
-                m.nom ||
-                'Ménage';
+              const nom = nomMenage(m);
               const tel = m.telephone || m.laharana_telefaonina || '—';
               const lieu = m.fokontany || m.village || m.commune || '—';
               return (
@@ -298,6 +357,15 @@ export const VenteMenageAgentScreen: React.FC = () => {
               );
             })}
           </View>
+          {menagesFiltres.length > menagesAffiches ? (
+            <Bouton
+              titre={`Afficher ${Math.min(TRANCHE_MENAGES, menagesFiltres.length - menagesAffiches)} de plus (${menagesFiltres.length - menagesAffiches} restants sur ${menagesFiltres.length})`}
+              variante="fantome"
+              taille="compact"
+              onPress={() => setMenagesAffiches((n) => n + TRANCHE_MENAGES)}
+            />
+          ) : null}
+          </>
         )}
 
         <View style={styles.separateur} />
